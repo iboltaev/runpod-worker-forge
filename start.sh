@@ -7,12 +7,13 @@ export HF_HOME="/workspace"
 
 cd /workspace/stable-diffusion-webui-forge
 
-python3 webui.py \
+# Запускаем через launch.py с флагом -f (разрешить root) и БЕЗ --skip-install, чтобы Forge сам доставил все свои пакеты
+python3 launch.py \
+  -f \
   --xformers \
   --no-half-vae \
   --skip-python-version-check \
   --skip-torch-cuda-test \
-  --skip-install \
   --opt-sdp-attention \
   --disable-safe-unpickle \
   --port 3000 \
@@ -24,7 +25,7 @@ python3 webui.py \
   --no-download-sd-model &
 
 echo "=== 2. WAITING FOR PORT 3000 ==="
-for i in {1..90}; do
+for i in {1..120}; do
   if curl -s http://127.0.0 > /dev/null; then
     echo "=== FORGE IS READY ==="
     break
