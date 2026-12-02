@@ -39,10 +39,11 @@ RUN cd /workspace/stable-diffusion-webui-forge && \
 ENV IMAGE_VERSION=1.0.3 \
     MODEL_NAME="juggernautXL.safetensors"
 
-RUN GH="https://github.com" && \
-    pip install --no-deps "git+${GH}/lllyasviel/huggingface_guess.git" && \
+RUN mkdir -p /workspace/stable-diffusion-webui-forge/repositories && \
+    GH="https://github.com" && \
+    git clone "${GH}/lllyasviel/huggingface_guess.git" /workspace/stable-diffusion-webui-forge/repositories/huggingface_guess && \
     cd /workspace/stable-diffusion-webui-forge && \
-    python3 launch.py --exit --skip-torch-cuda-test
+    python3 launch.py --exit --use-cpu all --skip-torch-cuda-test
 
 COPY start.sh rp_handler.py ./
 COPY schemas /schemas
