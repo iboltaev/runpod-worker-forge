@@ -1,6 +1,5 @@
 FROM runpod/pytorch:2.2.0-py3.10-cuda12.1.1-devel-ubuntu22.04
 
-
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=on \
@@ -12,24 +11,17 @@ WORKDIR /
 RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-dejavu-core rsync git jq moreutils aria2 wget curl \
     libglib2.0-0 libsm6 libgl1 libxrender1 libxext6 ffmpeg \
-    libgoogle-perftools4 libtcmalloc-minimal4 procps python3-venv && \
+    libgoogle-perftools4 libtcmalloc-minimal4 procps && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# 1. Создаем виртуальное окружение с доступом к готовому PyTorch из образа
-RUN python3 -m venv --system-site-packages /workspace/venv && \
-    /workspace/venv/bin/pip install requests runpod huggingface_hub
+RUN pip install --upgrade pip && \
+    pip install requests runpod huggingface_hub
 
-# 2. Клонируем WebUI Forge и ставим базовые зависимости
 RUN GH="https://github.com" && \
     git clone "${GH}/lllyasviel/stable-diffusion-webui-forge.git" /workspace/stable-diffusion-webui-forge && \
     cd /workspace/stable-diffusion-webui-forge && \
-    /workspace/venv/bin/pip install -r requirements_versions.txt
+    pip install -r requirements_versions.txt
 
-# 3. Прогреваем Forge при сборке, чтобы он скачал все внутренние репозитории (CLIP, k-diffusion и т.д.)
-RUN cd /workspace/stable-diffusion-webui-forge && \
-    /workspace/venv/bin/python launch.py --exit --skip-torch-cuda-test || true
-
-# 4. Скачиваем модели (Juggernaut XL + ControlNet OpenPose и Depth)
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/models/Stable-diffusion \
     && mkdir -p /workspace/stable-diffusion-webui-forge/models/ControlNet
 
@@ -41,11 +33,14 @@ RUN HF="https://huggingface.co" && \
     wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/depth_xl.safetensors \
     "${HF}/diffusers/controlnet-depth-sdxl-1.0/resolve/main/diffusion_pytorch_model.safetensors"
 
-ENV IMAGE_VERSION=1.0.2 \
+RUN cd /workspace/stable-diffusion-webui-forge && \
+    python3 launch.py --exit --skip-torch-cuda-test || true
+
+ENV IMAGE_VERSION=1.0.3 \
     MODEL_NAME="juggernautXL.safetensors"
 
 COPY start.sh rp_handler.py ./
 COPY schemas /schemas
 
-RUN chmod +x /start.sh
-ENTRYPOINT /start.sh
+RUN sed -i 's/\r$//' /start.sh && chmod +x /start.sh
+ENTRYPOINT ["/start.sh"]
