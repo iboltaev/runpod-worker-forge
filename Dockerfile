@@ -14,12 +14,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgoogle-perftools4 libtcmalloc-minimal4 procps python3-venv && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Создаем venv с доступом к уже установленному в образе PyTorch (--system-site-packages)
 RUN python3 -m venv --system-site-packages /workspace/venv && \
     /workspace/venv/bin/pip install requests runpod huggingface_hub
 
-# Ставим WebUI Forge и его зависимости
-RUN git clone https://github.com /workspace/stable-diffusion-webui-forge && \
+# Ставим WebUI Forge (полный адрес склеивается в bash)
+RUN GH="https://github.com" && \
+    git clone "${GH}/lllyasviel/stable-diffusion-webui-forge.git" /workspace/stable-diffusion-webui-forge && \
     cd /workspace/stable-diffusion-webui-forge && \
     /workspace/venv/bin/pip install -r requirements_versions.txt
 
@@ -27,14 +27,13 @@ RUN git clone https://github.com /workspace/stable-diffusion-webui-forge && \
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/models/Stable-diffusion \
     && mkdir -p /workspace/stable-diffusion-webui-forge/models/ControlNet
 
-RUN wget -q -O /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/juggernautXL.safetensors \
-    "https://huggingface.co"
-
-RUN wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/openpose_xl.safetensors \
-    "https://huggingface.co"
-
-RUN wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/depth_xl.safetensors \
-    "https://huggingface.co"
+RUN HF="https://huggingface.co" && \
+    wget -q -O /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/juggernautXL.safetensors \
+    "${HF}/RunDiffusion/Juggernaut-XL-v9/resolve/main/Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors" && \
+    wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/openpose_xl.safetensors \
+    "${HF}/thibaud/controlnet-openpose-sdxl-1.0/resolve/main/OpenPoseXL2.safetensors" && \
+    wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/depth_xl.safetensors \
+    "${HF}/diffusers/controlnet-depth-sdxl-1.0/resolve/main/diffusion_pytorch_model.safetensors"
 
 ENV IMAGE_VERSION=1.0.2 \
     MODEL_NAME="juggernautXL.safetensors"
