@@ -39,6 +39,8 @@ RUN cd /workspace/stable-diffusion-webui-forge && \
 ENV IMAGE_VERSION=1.0.3 \
     MODEL_NAME="juggernautXL.safetensors"
 
+RUN pip install huggingface_guess
+
 COPY start.sh rp_handler.py ./
 COPY schemas /schemas
 
