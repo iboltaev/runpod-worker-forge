@@ -1,37 +1,36 @@
 #!/usr/bin/env bash
+set -e
 
-echo "Worker Initiated"
-echo "Docker image version: ${IMAGE_VERSION}"
+echo "=== 1. STARTING FORGE ==="
+export PYTHONUNBUFFERED=true
+export HF_HOME="/workspace"
 
-mkdir -p /workspace/logs
+cd /workspace/stable-diffusion-webui-forge
 
-if [ -f "/workspace/venv/bin/activate" ]; then
-    echo "Starting Stable Diffusion WebUI Forge API"
-    source /workspace/venv/bin/activate
-    TCMALLOC="$(ldconfig -p | grep -Po "libtcmalloc.so.\d" | head -n 1)"
-    export LD_PRELOAD="${TCMALLOC}"
-    export PYTHONUNBUFFERED=true
-    export HF_HOME="/workspace"
-    python3 /workspace/stable-diffusion-webui-forge/webui.py \
-      --xformers \
-      --no-half-vae \
-      --skip-python-version-check \
-      --skip-torch-cuda-test \
-      --lowram \
-      --opt-sdp-attention \
-      --disable-safe-unpickle \
-      --port 3000 \
-      --api \
-      --nowebui \
-      --skip-version-check \
-      --no-hashing \
-      --ckpt /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/juggernautXL.safetensors \
-      --no-download-sd-model &
-    deactivate
-else
-    echo "ERROR: The Python Virtual Environment (/workspace/venv/bin/activate) could not be activated"
-    exit 1
-fi
+python3 webui.py \
+  --xformers \
+  --no-half-vae \
+  --skip-python-version-check \
+  --skip-torch-cuda-test \
+  --skip-install \
+  --opt-sdp-attention \
+  --disable-safe-unpickle \
+  --port 3000 \
+  --api \
+  --nowebui \
+  --skip-version-check \
+  --no-hashing \
+  --ckpt /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/juggernautXL.safetensors \
+  --no-download-sd-model &
 
-echo "Starting RunPod Handler"
+echo "=== 2. WAITING FOR PORT 3000 ==="
+for i in {1..90}; do
+  if curl -s http://127.0.0 > /dev/null; then
+    echo "=== FORGE IS READY ==="
+    break
+  fi
+  sleep 2
+done
+
+echo "=== 3. STARTING HANDLER ==="
 python3 -u /rp_handler.py
