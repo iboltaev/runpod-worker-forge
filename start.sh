@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 
 echo "Worker Initiated"
-
-echo "Symlinking files from Network Volume"
-rm -rf /workspace && \
-  ln -s /runpod-volume /workspace
-
 echo "Docker image version: ${IMAGE_VERSION}"
+
+mkdir -p /workspace/logs
 
 if [ -f "/workspace/venv/bin/activate" ]; then
     echo "Starting Stable Diffusion WebUI Forge API"
@@ -20,7 +17,6 @@ if [ -f "/workspace/venv/bin/activate" ]; then
       --no-half-vae \
       --skip-python-version-check \
       --skip-torch-cuda-test \
-      --skip-install \
       --lowram \
       --opt-sdp-attention \
       --disable-safe-unpickle \
@@ -29,14 +25,12 @@ if [ -f "/workspace/venv/bin/activate" ]; then
       --nowebui \
       --skip-version-check \
       --no-hashing \
-      --no-download-sd-model > /workspace/logs/forge.log 2>&1 &
+      --ckpt /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/juggernautXL.safetensors \
+      --no-download-sd-model &
     deactivate
 else
     echo "ERROR: The Python Virtual Environment (/workspace/venv/bin/activate) could not be activated"
-    echo "1. Ensure that you have followed the instructions at: https://github.com/ashleykleynhans/runpod-worker-forge/blob/main/docs/installing.md"
-    echo "2. Ensure that you have used the Pytorch image for the installation and NOT a Stable Diffusion image."
-    echo "3. Ensure that you have attached your Network Volume to your endpoint."
-    echo "4. Ensure that you didn't assign any other invalid regions to your endpoint."
+    exit 1
 fi
 
 echo "Starting RunPod Handler"
