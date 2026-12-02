@@ -49,7 +49,17 @@ ENV IMAGE_VERSION=1.0.2
 COPY start.sh rp_handler.py ./
 COPY schemas /schemas
 
-# Скачиваем модели для SDXL + ControlNet (поза и глубина)
+# 1. Создаем виртуальное окружение /workspace/venv, которое ищет start.sh, и ставим PyTorch
+RUN python3 -m venv /workspace/venv && \
+    /workspace/venv/bin/pip install --upgrade pip && \
+    /workspace/venv/bin/pip install torch torchvision torchaudio --index-url https://pytorch.org
+
+# 2. Устанавливаем WebUI Forge и его зависимости внутрь этого venv
+RUN git clone https://github.com /workspace/stable-diffusion-webui-forge && \
+    cd /workspace/stable-diffusion-webui-forge && \
+    /workspace/venv/bin/pip install -r requirements_versions.txt
+
+# 3. Скачиваем модели для SDXL + ControlNet (поза и глубина)
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/models/Stable-diffusion \
     && mkdir -p /workspace/stable-diffusion-webui-forge/models/ControlNet
 
@@ -63,6 +73,7 @@ RUN wget -q --show-progress -O /workspace/stable-diffusion-webui-forge/models/Co
     "https://huggingface.co"
 
 ENV MODEL_NAME="juggernautXL.safetensors"
+
 
 # Start the container
 RUN chmod +x /start.sh
