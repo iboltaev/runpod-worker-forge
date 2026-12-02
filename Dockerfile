@@ -14,16 +14,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgoogle-perftools4 libtcmalloc-minimal4 procps python3-venv && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# 1. Создаем виртуальное окружение с доступом к готовому PyTorch из образа
 RUN python3 -m venv --system-site-packages /workspace/venv && \
     /workspace/venv/bin/pip install requests runpod huggingface_hub
 
-# Ставим WebUI Forge (полный адрес склеивается в bash)
+# 2. Клонируем WebUI Forge и ставим базовые зависимости
 RUN GH="https://github.com" && \
     git clone "${GH}/lllyasviel/stable-diffusion-webui-forge.git" /workspace/stable-diffusion-webui-forge && \
     cd /workspace/stable-diffusion-webui-forge && \
     /workspace/venv/bin/pip install -r requirements_versions.txt
 
-# Скачиваем модели (Juggernaut XL + ControlNet OpenPose и Depth)
+# 3. Прогреваем Forge при сборке, чтобы он скачал все внутренние репозитории (CLIP, k-diffusion и т.д.)
+RUN cd /workspace/stable-diffusion-webui-forge && \
+    /workspace/venv/bin/python launch.py --exit --skip-torch-cuda-test || true
+
+# 4. Скачиваем модели (Juggernaut XL + ControlNet OpenPose и Depth)
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/models/Stable-diffusion \
     && mkdir -p /workspace/stable-diffusion-webui-forge/models/ControlNet
 
