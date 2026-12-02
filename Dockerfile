@@ -49,6 +49,21 @@ ENV IMAGE_VERSION=1.0.2
 COPY start.sh rp_handler.py ./
 COPY schemas /schemas
 
+# Скачиваем модели для SDXL + ControlNet (поза и глубина)
+RUN mkdir -p /workspace/stable-diffusion-webui-forge/models/Stable-diffusion \
+    && mkdir -p /workspace/stable-diffusion-webui-forge/models/ControlNet
+
+RUN wget -q --show-progress -O /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/juggernautXL.safetensors \
+    "https://huggingface.co"
+
+RUN wget -q --show-progress -O /workspace/stable-diffusion-webui-forge/models/ControlNet/openpose_xl.safetensors \
+    "https://huggingface.co"
+
+RUN wget -q --show-progress -O /workspace/stable-diffusion-webui-forge/models/ControlNet/depth_xl.safetensors \
+    "https://huggingface.co"
+
+ENV MODEL_NAME="juggernautXL.safetensors"
+
 # Start the container
 RUN chmod +x /start.sh
 ENTRYPOINT /start.sh
