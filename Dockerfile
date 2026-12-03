@@ -15,16 +15,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --upgrade pip && \
-    pip install "numpy<2.0.0" requests runpod huggingface_hub joblib scikit-learn
+    pip install "numpy==1.26.4" requests runpod huggingface_hub joblib scikit-learn scipy matplotlib pandas opencv-python-headless
 
 RUN GH="https://github.com" && \
     git clone "${GH}/lllyasviel/stable-diffusion-webui-forge.git" /workspace/stable-diffusion-webui-forge && \
     cd /workspace/stable-diffusion-webui-forge && \
-    pip install "numpy<2.0.0" -r requirements_versions.txt
+    pip install "numpy==1.26.4" -r requirements_versions.txt
 
 RUN GH="https://github.com" && \
     git clone "${GH}/Bing-su/adetailer.git" /workspace/stable-diffusion-webui-forge/extensions/adetailer && \
-    pip install "numpy<2.0.0" ultralytics mediapipe && \
+    pip install "numpy==1.26.4" ultralytics mediapipe && \
     pip install --force-reinstall "numpy==1.26.4"
 
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/models/Stable-diffusion \
