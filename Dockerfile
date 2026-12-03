@@ -22,7 +22,6 @@ RUN GH="https://github.com" && \
     cd /workspace/stable-diffusion-webui-forge && \
     pip install -r requirements_versions.txt
 
-# Установка расширения ADetailer (для прорисовки лиц на общих планах)
 RUN GH="https://github.com" && \
     git clone "${GH}/Bing-su/adetailer.git" /workspace/stable-diffusion-webui-forge/extensions/adetailer && \
     pip install ultralytics mediapipe
@@ -31,7 +30,6 @@ RUN mkdir -p /workspace/stable-diffusion-webui-forge/models/Stable-diffusion \
     && mkdir -p /workspace/stable-diffusion-webui-forge/models/ControlNet \
     && mkdir -p /workspace/stable-diffusion-webui-forge/models/adetailer
 
-# Основной чекпоинт + ControlNet Canny XL + ControlNet Depth XL + детектор лиц для ADetailer
 RUN HF="https://huggingface.co" && \
     wget -q -O /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/juggernautXL.safetensors \
     "${HF}/RunDiffusion/Juggernaut-XL-v9/resolve/main/Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors" && \
@@ -44,16 +42,15 @@ RUN HF="https://huggingface.co" && \
 
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/repositories && \
     GH="https://github.com" && \
-    git clone "${GH}/lllyasviel/huggingface_guess.git" /workspace/stable-diffusion-webui-forge/repositories/huggingface_guess && \
-    pip install -e /workspace/stable-diffusion-webui-forge/repositories/huggingface_guess
+    git clone "${GH}/lllyasviel/huggingface_guess.git" /workspace/stable-diffusion-webui-forge/repositories/huggingface_guess
 
 RUN pip install "setuptools<70.0.0" wheel && \
     GH="https://github.com" && \
     pip install --no-build-isolation "${GH}/openai/CLIP/archive/d50d76daa670286dd6cacf3bcd80b5e4823fc8e1.zip" && \
     pip install open-clip-torch
 
-# Прогрев Forge для установки всех внутренних зависимостей на этапе сборки
 RUN cd /workspace/stable-diffusion-webui-forge && \
+    PYTHONPATH="/workspace/stable-diffusion-webui-forge:/workspace/stable-diffusion-webui-forge/repositories/huggingface_guess" \
     python3 launch.py --exit --use-cpu all --skip-torch-cuda-test --skip-version-check --no-download-sd-model
 
 ENV IMAGE_VERSION=1.0.6 \
