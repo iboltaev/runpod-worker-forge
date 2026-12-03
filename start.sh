@@ -14,6 +14,7 @@ python3 launch.py \
   --no-half-vae \
   --skip-python-version-check \
   --skip-torch-cuda-test \
+  --skip-install \
   --opt-sdp-attention \
   --disable-safe-unpickle \
   --port 3000 \
