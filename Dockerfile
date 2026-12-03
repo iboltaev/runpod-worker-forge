@@ -53,7 +53,7 @@ RUN cd /workspace/stable-diffusion-webui-forge && \
     PYTHONPATH="/workspace/stable-diffusion-webui-forge:/workspace/stable-diffusion-webui-forge/repositories/huggingface_guess" \
     python3 launch.py --exit --use-cpu all --skip-torch-cuda-test --skip-version-check --no-download-sd-model
 
-ENV IMAGE_VERSION=1.0.6 \
+ENV IMAGE_VERSION=1.0.7 \
     MODEL_NAME="juggernautXL.safetensors"
 
 COPY start.sh rp_handler.py ./
