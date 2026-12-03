@@ -31,22 +31,26 @@ RUN HF="https://huggingface.co" && \
     wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/openpose_xl.safetensors \
     "${HF}/thibaud/controlnet-openpose-sdxl-1.0/resolve/main/OpenPoseXL2.safetensors" && \
     wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/depth_xl.safetensors \
-    "${HF}/diffusers/controlnet-depth-sdxl-1.0/resolve/main/diffusion_pytorch_model.safetensors"
+    "${HF}/lllyasviel/sd_control_collection/resolve/main/diffusers_xl_depth_full.safetensors"
 
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/repositories && \
     GH="https://github.com" && \
-    git clone "${GH}/lllyasviel/huggingface_guess.git" /workspace/stable-diffusion-webui-forge/repositories/huggingface_guess
+    git clone "${GH}/lllyasviel/huggingface_guess.git" /workspace/stable-diffusion-webui-forge/repositories/huggingface_guess && \
+    pip install -e /workspace/stable-diffusion-webui-forge/repositories/huggingface_guess
 
 RUN pip install "setuptools<70.0.0" wheel && \
     GH="https://github.com" && \
     pip install --no-build-isolation "${GH}/openai/CLIP/archive/d50d76daa670286dd6cacf3bcd80b5e4823fc8e1.zip" && \
     pip install open-clip-torch
 
-ENV IMAGE_VERSION=1.0.4 \
+RUN cd /workspace/stable-diffusion-webui-forge && \
+    python3 launch.py --exit --use-cpu all --skip-torch-cuda-test --skip-version-check --no-download-sd-model
+
+ENV IMAGE_VERSION=1.0.5 \
     MODEL_NAME="juggernautXL.safetensors"
 
 COPY start.sh rp_handler.py ./
 COPY schemas /schemas
 
-RUN sed -i 's/\r$//' /start.sh && chmod +x /start.sh
+RUN sed -i 's/\r$//' /start.sh /rp_handler.py && chmod +x /start.sh
 ENTRYPOINT ["/start.sh"]
