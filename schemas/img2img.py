@@ -1,9 +1,69 @@
 IMG2IMG_SCHEMA = {
-    'prompt': {
-        'type': str,
+    'init_images': {
+        'type': list,
         'required': True
     },
-    'negative_prompt': {
+    'resize_mode': {
+        'type': int,
+        'required': False,
+        'default': 0
+    },
+    'denoising_strength': {
+        'type': float,
+        'required': False,
+        'default': 0.75
+    },
+    'image_cfg_scale': {
+        'type': float,
+        'required': False,
+        'default': None
+    },
+    'mask': {
+        'type': str,
+        'required': False,
+        'default': None
+    },
+    'mask_blur': {
+        'type': int,
+        'required': False,
+        'default': None
+    },
+    'mask_blur_x': {
+        'type': int,
+        'required': False,
+        'default': 4
+    },
+    'mask_blur_y': {
+        'type': int,
+        'required': False,
+        'default': 4
+    },
+    'inpainting_fill': {
+        'type': int,
+        'required': False,
+        'default': 0
+    },
+    'inpaint_full_res': {
+        'type': bool,
+        'required': False,
+        'default': True
+    },
+    'inpaint_full_res_padding': {
+        'type': int,
+        'required': False,
+        'default': 0
+    },
+    'inpainting_mask_invert': {
+        'type': int,
+        'required': False,
+        'default': 0
+    },
+    'initial_noise_multiplier': {
+        'type': float,
+        'required': False,
+        'default': None
+    },
+    'prompt': {
         'type': str,
         'required': False,
         'default': ''
@@ -24,7 +84,7 @@ IMG2IMG_SCHEMA = {
         'default': -1
     },
     'subseed_strength': {
-        'type': int,
+        'type': float,
         'required': False,
         'default': 0
     },
@@ -41,39 +101,12 @@ IMG2IMG_SCHEMA = {
     'sampler_name': {
         'type': str,
         'required': False,
-        'default': 'Euler a',
-        'constraints': lambda sampler_name: sampler_name in [
-            'DPM++ 2M Karras',
-            'DPM++ SDE Karras',
-            'DPM++ 2M SDE Exponential',
-            'DPM++ 2M SDE Karras',
-            'Euler a',
-            'Euler',
-            'LMS',
-            'Heun',
-            'DPM2',
-            'DPM2 a',
-            'DPM++ 2S a',
-            'DPM++ 2M',
-            'DPM++ SDE',
-            'DPM++ 2M SDE',
-            'DPM++ 2M SDE Heun',
-            'DPM++ 2M SDE Heun Karras',
-            'DPM++ 2M SDE Heun Exponential',
-            'DPM++ 3M SDE',
-            'DPM++ 3M SDE Karras',
-            'DPM++ 3M SDE Exponential',
-            'DPM fast',
-            'DPM adaptive',
-            'LMS Karras',
-            'DPM2 Karras',
-            'DPM2 a Karras',
-            'DPM++ 2S a Karras',
-            'Restart',
-            'DDIM',
-            'PLMS',
-            'UniPC'
-        ]
+        'default': 'DPM++ 2M'
+    },
+    'scheduler': {
+        'type': str,
+        'required': False,
+        'default': 'Automatic'
     },
     'batch_size': {
         'type': int,
@@ -88,22 +121,27 @@ IMG2IMG_SCHEMA = {
     'steps': {
         'type': int,
         'required': False,
-        'default': 20
+        'default': 25
     },
     'cfg_scale': {
         'type': float,
         'required': False,
-        'default': 7
+        'default': 5.0
+    },
+    'distilled_cfg_scale': {
+        'type': float,
+        'required': False,
+        'default': 3.5
     },
     'width': {
         'type': int,
         'required': False,
-        'default': 512
+        'default': 1024
     },
     'height': {
         'type': int,
         'required': False,
-        'default': 512
+        'default': 1024
     },
     'restore_faces': {
         'type': bool,
@@ -125,40 +163,40 @@ IMG2IMG_SCHEMA = {
         'required': False,
         'default': False
     },
-    'eta': {
-        'type': int,
+    'negative_prompt': {
+        'type': str,
         'required': False,
-        'default': 0
+        'default': ''
     },
-    'denoising_strength': {
+    'eta': {
         'type': float,
         'required': False,
-        'default': 0.75
+        'default': None
     },
     's_min_uncond': {
-        'type': int,
+        'type': float,
         'required': False,
-        'default': 0
+        'default': None
     },
     's_churn': {
-        'type': int,
+        'type': float,
         'required': False,
-        'default': 0
+        'default': None
     },
     's_tmax': {
-        'type': int,
+        'type': float,
         'required': False,
-        'default': 0
+        'default': None
     },
     's_tmin': {
-        'type': int,
+        'type': float,
         'required': False,
-        'default': 0
+        'default': None
     },
     's_noise': {
-        'type': int,
+        'type': float,
         'required': False,
-        'default': 0
+        'default': None
     },
     'override_settings': {
         'type': dict,
@@ -170,127 +208,15 @@ IMG2IMG_SCHEMA = {
         'required': False,
         'default': True
     },
-    'refiner_checkpoint': {
-        'type': str,
-        'required': False,
-        'default': ''
-    },
-    'refiner_switch_at': {
-        'type': float,
-        'required': False,
-        'default': 0
-    },
-    'disable_extra_networks': {
-        'type': bool,
-        'required': False,
-        'default': False
-    },
-    'comments': {
-        'type': dict,
-        'required': False,
-        'default': {}
-    },
-    'init_images': {
+    'script_args': {
         'type': list,
-        'required': True
-    },
-    'resize_mode': {
-        'type': int,
         'required': False,
-        'default': 0
-    },
-    'image_cfg_scale': {
-        'type': float,
-        'required': False,
-        'default': 0
-    },
-    # Setting this as an empty string by default causes the API call to fail
-    # 'mask': {
-    #     'type': str,
-    #     'required': False,
-    #     'default': ''
-    # },
-    'mask_blur_x': {
-        'type': int,
-        'required': False,
-        'default': 4
-    },
-    'mask_blur_y': {
-        'type': int,
-        'required': False,
-        'default': 4
-    },
-    'mask_blur': {
-        'type': int,
-        'required': False,
-        'default': 0
-    },
-    'inpainting_fill': {
-        'type': int,
-        'required': False,
-        'default': 0
-    },
-    'inpaint_full_res': {
-        'type': bool,
-        'required': False,
-        'default': False
-    },
-    'inpaint_full_res_padding': {
-        'type': int,
-        'required': False,
-        'default': 0
-    },
-    'inpainting_mask_invert': {
-        'type': int,
-        'required': False,
-        'default': 1
-    },
-    'initial_noise_multiplier': {
-        'type': int,
-        'required': False,
-        'default': 1
-    },
-    'latent_mask': {
-        'type': str,
-        'required': False,
-        'default': ''
+        'default': []
     },
     'sampler_index': {
         'type': str,
         'required': False,
-        'default': 'Euler a',
-        'constraints': lambda sampler_index: sampler_index in [
-            'DPM++ 2M Karras',
-            'DPM++ SDE Karras',
-            'DPM++ 2M SDE Exponential',
-            'DPM++ 2M SDE Karras',
-            'Euler a',
-            'Euler',
-            'LMS',
-            'Heun',
-            'DPM2',
-            'DPM2 a',
-            'DPM++ 2S a',
-            'DPM++ 2M',
-            'DPM++ SDE',
-            'DPM++ 2M SDE',
-            'DPM++ 2M SDE Heun',
-            'DPM++ 2M SDE Heun Karras',
-            'DPM++ 2M SDE Heun Exponential',
-            'DPM++ 3M SDE',
-            'DPM++ 3M SDE Karras',
-            'DPM++ 3M SDE Exponential',
-            'DPM fast',
-            'DPM adaptive',
-            'LMS Karras',
-            'DPM2 Karras',
-            'DPM2 a Karras',
-            'DPM++ 2S a Karras',
-            'Restart',
-            'DDIM',
-            'PLMS',
-            'UniPC'
-        ]
+        'default': 'Euler'
     },
     'include_init_images': {
         'type': bool,
@@ -300,12 +226,7 @@ IMG2IMG_SCHEMA = {
     'script_name': {
         'type': str,
         'required': False,
-        'default': ''
-    },
-    'script_args': {
-        'type': list,
-        'required': False,
-        'default': []
+        'default': None
     },
     'send_images': {
         'type': bool,
