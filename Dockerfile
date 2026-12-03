@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --upgrade pip && \
-    pip install "numpy<2.0.0" requests runpod huggingface_hub
+    pip install "numpy<2.0.0" requests runpod huggingface_hub joblib scikit-learn
 
 RUN GH="https://github.com" && \
     git clone "${GH}/lllyasviel/stable-diffusion-webui-forge.git" /workspace/stable-diffusion-webui-forge && \
@@ -54,7 +54,7 @@ RUN cd /workspace/stable-diffusion-webui-forge && \
     PYTHONPATH="/workspace/stable-diffusion-webui-forge:/workspace/stable-diffusion-webui-forge/repositories/huggingface_guess" \
     python3 launch.py --exit --use-cpu all --skip-torch-cuda-test --skip-version-check --no-download-sd-model
 
-ENV IMAGE_VERSION=1.0.8 \
+ENV IMAGE_VERSION=1.0.9 \
     MODEL_NAME="juggernautXL.safetensors"
 
 COPY start.sh rp_handler.py ./
