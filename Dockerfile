@@ -22,16 +22,25 @@ RUN GH="https://github.com" && \
     cd /workspace/stable-diffusion-webui-forge && \
     pip install -r requirements_versions.txt
 
-RUN mkdir -p /workspace/stable-diffusion-webui-forge/models/Stable-diffusion \
-    && mkdir -p /workspace/stable-diffusion-webui-forge/models/ControlNet
+# Установка расширения ADetailer (для прорисовки лиц на общих планах)
+RUN GH="https://github.com" && \
+    git clone "${GH}/Bing-su/adetailer.git" /workspace/stable-diffusion-webui-forge/extensions/adetailer && \
+    pip install ultralytics mediapipe
 
+RUN mkdir -p /workspace/stable-diffusion-webui-forge/models/Stable-diffusion \
+    && mkdir -p /workspace/stable-diffusion-webui-forge/models/ControlNet \
+    && mkdir -p /workspace/stable-diffusion-webui-forge/models/adetailer
+
+# Основной чекпоинт + ControlNet Canny XL + ControlNet Depth XL + детектор лиц для ADetailer
 RUN HF="https://huggingface.co" && \
     wget -q -O /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/juggernautXL.safetensors \
     "${HF}/RunDiffusion/Juggernaut-XL-v9/resolve/main/Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors" && \
-    wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/openpose_xl.safetensors \
-    "${HF}/thibaud/controlnet-openpose-sdxl-1.0/resolve/main/OpenPoseXL2.safetensors" && \
+    wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/canny_xl.safetensors \
+    "${HF}/lllyasviel/sd_control_collection/resolve/main/diffusers_xl_canny_mid.safetensors" && \
     wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/depth_xl.safetensors \
-    "${HF}/lllyasviel/sd_control_collection/resolve/main/diffusers_xl_depth_full.safetensors"
+    "${HF}/lllyasviel/sd_control_collection/resolve/main/diffusers_xl_depth_full.safetensors" && \
+    wget -q -O /workspace/stable-diffusion-webui-forge/models/adetailer/face_yolov8n.pt \
+    "${HF}/Bingsu/adetailer/resolve/main/face_yolov8n.pt"
 
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/repositories && \
     GH="https://github.com" && \
@@ -43,10 +52,11 @@ RUN pip install "setuptools<70.0.0" wheel && \
     pip install --no-build-isolation "${GH}/openai/CLIP/archive/d50d76daa670286dd6cacf3bcd80b5e4823fc8e1.zip" && \
     pip install open-clip-torch
 
+# Прогрев Forge для установки всех внутренних зависимостей на этапе сборки
 RUN cd /workspace/stable-diffusion-webui-forge && \
     python3 launch.py --exit --use-cpu all --skip-torch-cuda-test --skip-version-check --no-download-sd-model
 
-ENV IMAGE_VERSION=1.0.5 \
+ENV IMAGE_VERSION=1.0.6 \
     MODEL_NAME="juggernautXL.safetensors"
 
 COPY start.sh rp_handler.py ./
