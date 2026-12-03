@@ -4,10 +4,10 @@ set -e
 echo "=== 1. STARTING FORGE ==="
 export PYTHONUNBUFFERED=true
 export HF_HOME="/workspace"
+export PYTHONPATH="/workspace/stable-diffusion-webui-forge:/workspace/stable-diffusion-webui-forge/repositories/huggingface_guess:${PYTHONPATH}"
 
 cd /workspace/stable-diffusion-webui-forge
 
-# Запускаем через launch.py с флагом -f (разрешить root) и БЕЗ --skip-install, чтобы Forge сам доставил все свои пакеты
 python3 launch.py \
   -f \
   --xformers \
@@ -25,8 +25,9 @@ python3 launch.py \
   --no-download-sd-model &
 
 echo "=== 2. WAITING FOR PORT 3000 ==="
+API_LOCAL="http://127.0.0.1:3000"
 for i in {1..120}; do
-  if curl -s http://127.0.0 > /dev/null; then
+  if curl -s "${API_LOCAL}/sdapi/v1/sd-models" > /dev/null; then
     echo "=== FORGE IS READY ==="
     break
   fi
