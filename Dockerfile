@@ -41,9 +41,7 @@ ENV IMAGE_VERSION=1.0.3 \
 
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/repositories && \
     GH="https://github.com" && \
-    git clone "${GH}/lllyasviel/huggingface_guess.git" /workspace/stable-diffusion-webui-forge/repositories/huggingface_guess && \
-    cd /workspace/stable-diffusion-webui-forge && \
-    python3 launch.py --exit --use-cpu all --skip-torch-cuda-test
+    git clone "${GH}/lllyasviel/huggingface_guess.git" /workspace/stable-diffusion-webui-forge/repositories/huggingface_guess
 
 COPY start.sh rp_handler.py ./
 COPY schemas /schemas
