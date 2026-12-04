@@ -28,19 +28,19 @@ RUN GH="https://github.com" && \
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/models/Stable-diffusion \
     && mkdir -p /workspace/stable-diffusion-webui-forge/models/ControlNet \
     && mkdir -p /workspace/stable-diffusion-webui-forge/models/adetailer \
-    && mkdir -p /workspace/stable-diffusion-webui-forge/extensions-builtin/sd_forge_controlnet/annotator/downloads \
+    && mkdir -p /workspace/stable-diffusion-webui-forge/models/ControlNetPreprocessor/depth_anything_v2 \
     && mkdir -p /workspace/florence2
 
-# --- РАСКОММЕНТИРОВАТЬ ПЕРЕД ПУШЕМ В GITHUB ---
+# --- Загрузка Flux, ControlNet Depth, препроцессора DepthAnythingV2 и Florence-2 ---
 RUN HF="https://huggingface.co" && \
     wget -q -O /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/flux1-dev-bnb-nf4-v2.safetensors \
     "${HF}/lllyasviel/flux1-dev-bnb-nf4/resolve/main/flux1-dev-bnb-nf4-v2.safetensors" && \
     wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNet/flux1-dev-controlnet-depth.safetensors \
     "${HF}/Shakker-Labs/FLUX.1-dev-ControlNet-Depth/resolve/main/diffusion_pytorch_model.safetensors" && \
-    wget -q -O /workspace/stable-diffusion-webui-forge/extensions-builtin/sd_forge_controlnet/annotator/downloads/depth_anything_v2_vitl.pth \
-    "${HF}/depth-anything/Depth-Anything-V2-Large/resolve/main/depth_anything_v2_vitl.pth" && \
+    wget -q -O /workspace/stable-diffusion-webui-forge/models/ControlNetPreprocessor/depth_anything_v2/depth_anything_v2_vitl.safetensors \
+    "${HF}/MackinationsAi/Depth-Anything-V2_Safetensors/resolve/main/depth_anything_v2_vitl.safetensors" && \
     python3 -c "from huggingface_hub import snapshot_download; snapshot_download('microsoft/Florence-2-base', local_dir='/workspace/florence2', local_dir_use_symlinks=False)"
-# --------------------------------------------
+# -----------------------------------------------------------------------------------
 
 RUN mkdir -p /workspace/stable-diffusion-webui-forge/repositories && \
     GH="https://github.com" && \
@@ -60,7 +60,7 @@ RUN cd /workspace/stable-diffusion-webui-forge && \
     PYTHONPATH="/workspace/stable-diffusion-webui-forge:/workspace/stable-diffusion-webui-forge/repositories/huggingface_guess" \
     python3 launch.py --exit --use-cpu all --skip-torch-cuda-test --skip-version-check --no-download-sd-model
 
-ENV IMAGE_VERSION=3.2.3 \
+ENV IMAGE_VERSION=3.2.4 \
     MODEL_NAME="flux1-dev-bnb-nf4-v2.safetensors"
 
 COPY start.sh rp_handler.py ./
