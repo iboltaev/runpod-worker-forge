@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-echo "=== 1. STARTING FORGE ==="
+echo "=== 1. STARTING FORGE (FLUX.1 DEV) ==="
 export PYTHONUNBUFFERED=true
 export HF_HOME="/workspace"
 export PYTHONPATH="/workspace/stable-diffusion-webui-forge:/workspace/stable-diffusion-webui-forge/repositories/huggingface_guess:${PYTHONPATH}"
@@ -10,7 +10,6 @@ cd /workspace/stable-diffusion-webui-forge
 
 python3 launch.py \
   -f \
-  --xformers \
   --no-half-vae \
   --skip-python-version-check \
   --skip-torch-cuda-test \
@@ -22,7 +21,7 @@ python3 launch.py \
   --nowebui \
   --skip-version-check \
   --no-hashing \
-  --ckpt /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/juggernautXL.safetensors \
+  --ckpt /workspace/stable-diffusion-webui-forge/models/Stable-diffusion/flux1-dev-bnb-nf4-v2.safetensors \
   --no-download-sd-model &
 
 echo "=== 2. WAITING FOR PORT 3000 ==="
