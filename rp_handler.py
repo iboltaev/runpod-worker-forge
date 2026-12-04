@@ -1,7 +1,13 @@
 import os
+import re
+import io
+import base64
 import time
 import requests
 import traceback
+import torch
+from PIL import Image
+from transformers import AutoProcessor, AutoModelForCausalLM
 import runpod
 from runpod.serverless.utils.rp_validator import validate
 from runpod.serverless.modules.rp_logger import RunPodLogger
@@ -15,14 +21,87 @@ from schemas.interrogate import INTERROGATE_SCHEMA
 from schemas.sync import SYNC_SCHEMA
 from schemas.download import DOWNLOAD_SCHEMA
 
-BASE_URI = 'http://127.0.0.1:3000'
+HOST = '127.0.0.1'
+PORT = '3000'
+BASE_URI = 'http' + '://' + HOST + ':' + PORT
 TIMEOUT = 600
 POST_RETRIES = 3
+FLORENCE_DIR = '/workspace/florence2'
 
 session = requests.Session()
 retries = Retry(total=10, backoff_factor=0.1, status_forcelist=[502, 503, 504])
-session.mount('http://', HTTPAdapter(max_retries=retries))
+session.mount('http' + '://', HTTPAdapter(max_retries=retries))
 logger = RunPodLogger()
+
+florence_model = None
+florence_processor = None
+
+
+# ---------------------------------------------------------------------------- #
+#                           Florence-2 Auto-Captioning                         #
+# ---------------------------------------------------------------------------- #
+
+def init_florence():
+    global florence_model, florence_processor
+    if not os.path.exists(FLORENCE_DIR) or not os.listdir(FLORENCE_DIR):
+        logger.warn(f'Florence-2 directory not found or empty at {FLORENCE_DIR}, skipping auto-captioning')
+        return
+    try:
+        logger.info('Loading Florence-2-base for scene auto-captioning...')
+        device = 'cuda' if torch.cuda.is_available() else 'cpu'
+        dtype = torch.float16 if torch.cuda.is_available() else torch.float32
+        florence_processor = AutoProcessor.from_pretrained(FLORENCE_DIR, trust_remote_code=True)
+        florence_model = AutoModelForCausalLM.from_pretrained(
+            FLORENCE_DIR,
+            torch_dtype=dtype,
+            trust_remote_code=True
+        ).to(device).eval()
+        logger.info('Florence-2-base loaded successfully.')
+    except Exception as err:
+        logger.error(f'Failed to load Florence-2-base: {err}')
+
+
+def generate_scene_caption(b64_image):
+    if florence_model is None or florence_processor is None:
+        return ''
+    try:
+        if ',' in b64_image:
+            b64_image = b64_image.split(',', 1)[1]
+        image_bytes = base64.b64decode(b64_image)
+        image = Image.open(io.BytesIO(image_bytes)).convert('RGB')
+
+        task_prompt = '<DETAILED_CAPTION>'
+        device = florence_model.device
+        dtype = florence_model.dtype
+
+        inputs = florence_processor(text=task_prompt, images=image, return_tensors='pt').to(device, dtype)
+        with torch.no_grad():
+            generated_ids = florence_model.generate(
+                input_ids=inputs['input_ids'],
+                pixel_values=inputs['pixel_values'],
+                max_new_tokens=150,
+                num_beams=3,
+                do_sample=False
+            )
+        generated_text = florence_processor.batch_decode(generated_ids, skip_special_tokens=False)[0]
+        parsed = florence_processor.post_process_generation(
+            generated_text,
+            task=task_prompt,
+            image_size=(image.width, image.height)
+        )
+        caption = parsed.get(task_prompt, '').strip()
+
+        bad_patterns = [
+            r'\b3d\s*render(ing)?\b', r'\bvideo\s*game\b', r'\bcomputer\s*generated\b',
+            r'\bcgi\b', r'\bvirtual\b', r'\bavatar\b', r'\bscreenshot\b', r'\bthe image shows\b'
+        ]
+        for pattern in bad_patterns:
+            caption = re.sub(pattern, '', caption, flags=re.IGNORECASE)
+        caption = re.sub(r'\s+', ' ', caption).strip(' ,.')
+        return caption
+    except Exception as err:
+        logger.error(f'Florence-2 captioning error: {err}')
+        return ''
 
 
 # ---------------------------------------------------------------------------- #
@@ -39,7 +118,6 @@ def wait_for_service(url):
         except requests.exceptions.RequestException:
             retries += 1
 
-            # Only log every 15 retries so the logs don't get spammed
             if retries % 15 == 0:
                 logger.info('Service not ready yet. Retrying...')
         except Exception as err:
@@ -62,13 +140,12 @@ def send_post_request(endpoint, payload, job_id, retry=0):
         timeout=TIMEOUT
     )
 
-    # Retry the post request in case the model has not completed loading yet
     if response.status_code == 404:
         if retry < POST_RETRIES:
             retry += 1
             logger.warn(f'Received HTTP 404 from endpoint: {endpoint}, Retrying: {retry}', job_id)
             time.sleep(0.2)
-            send_post_request(endpoint, payload, job_id, retry)
+            return send_post_request(endpoint, payload, job_id, retry)
 
     return response
 
@@ -115,14 +192,12 @@ def download(job):
     process_id = os.getpid()
     temp_path = f"{download_path}.{process_id}"
 
-    # Download the file and save it as a temporary file
     with requests.get(source_url, stream=True) as r:
         r.raise_for_status()
         with open(temp_path, 'wb') as f:
             for chunk in r.iter_content(chunk_size=8192):
                 f.write(chunk)
 
-    # Rename the temporary file to the actual file name
     os.rename(temp_path, download_path)
     logger.info(f'{source_url} successfully downloaded to {download_path}', job['id'])
 
@@ -203,6 +278,17 @@ def handler(job):
     else:
         payload = validated_payload
 
+    if endpoint == 'sdapi/v1/img2img' and isinstance(payload, dict):
+        init_images = payload.get('init_images') or []
+        base_prompt = payload.get('prompt', '')
+        if init_images and '[NO_AUTO]' not in base_prompt:
+            caption = generate_scene_caption(init_images[0])
+            if caption:
+                logger.info(f'Florence-2 scene caption: {caption}', job['id'])
+                payload['prompt'] = f"{base_prompt}, {caption}" if base_prompt else caption
+        elif '[NO_AUTO]' in base_prompt:
+            payload['prompt'] = base_prompt.replace('[NO_AUTO]', '').strip()
+
     try:
         logger.info(f'Sending {method} request to: /{endpoint}', job['id'])
 
@@ -238,6 +324,7 @@ def handler(job):
 if __name__ == "__main__":
     wait_for_service(f'{BASE_URI}/sdapi/v1/sd-models')
     logger.info('Stable Diffusion WebUI Forge API is ready')
+    init_florence()
     logger.info('Starting RunPod Serverless...')
     runpod.serverless.start(
         {
