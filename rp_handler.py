@@ -35,6 +35,48 @@ logger = RunPodLogger()
 
 florence_model = None
 florence_processor = None
+cn_model_cache = []
+
+
+# ---------------------------------------------------------------------------- #
+#                        ControlNet Model Name Resolver                        #
+# ---------------------------------------------------------------------------- #
+
+def refresh_controlnet_models(job_id=None):
+    global cn_model_cache
+    try:
+        resp = session.get(f'{BASE_URI}/controlnet/model_list?update=true', timeout=15)
+        if resp.status_code == 200:
+            cn_model_cache = resp.json().get('model_list', [])
+            logger.info(f'ControlNet model_list: {cn_model_cache}', job_id)
+    except Exception as err:
+        logger.warn(f'Failed to fetch controlnet model_list: {err}', job_id)
+
+
+def resolve_controlnet_models(payload, job_id):
+    scripts = payload.get('alwayson_scripts')
+    if not isinstance(scripts, dict):
+        return
+
+    cn_block = scripts.get('ControlNet') or scripts.get('controlnet')
+    if not isinstance(cn_block, dict) or not isinstance(cn_block.get('args'), list):
+        return
+
+    if not cn_model_cache:
+        refresh_controlnet_models(job_id)
+
+    for arg in cn_block['args']:
+        if not isinstance(arg, dict):
+            continue
+        req_model = arg.get('model', '')
+        if not req_model or req_model == 'None':
+            continue
+        clean_req = req_model.replace('.safetensors', '').strip()
+        for full_name in cn_model_cache:
+            if full_name == req_model or clean_req in full_name:
+                logger.info(f'Resolved ControlNet model "{req_model}" -> "{full_name}"', job_id)
+                arg['model'] = full_name
+                break
 
 
 # ---------------------------------------------------------------------------- #
@@ -280,6 +322,9 @@ def handler(job):
     else:
         payload = validated_payload
 
+    if isinstance(payload, dict) and endpoint in ('sdapi/v1/img2img', 'sdapi/v1/txt2img'):
+        resolve_controlnet_models(payload, job['id'])
+
     if endpoint == 'sdapi/v1/img2img' and isinstance(payload, dict):
         init_images = payload.get('init_images') or []
         base_prompt = payload.get('prompt', '')
@@ -326,6 +371,7 @@ def handler(job):
 if __name__ == "__main__":
     wait_for_service(f'{BASE_URI}/sdapi/v1/sd-models')
     logger.info('Stable Diffusion WebUI Forge API is ready')
+    refresh_controlnet_models()
     init_florence()
     logger.info('Starting RunPod Serverless...')
     runpod.serverless.start(
