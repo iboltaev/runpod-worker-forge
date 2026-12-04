@@ -18,7 +18,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --upgrade pip && \
-    pip install requests runpod huggingface_hub joblib einops
+    pip install requests runpod huggingface_hub joblib einops && \
+    pip install --upgrade "bitsandbytes>=0.43.3"
 
 RUN GH="https://github.com" && \
     git clone "${GH}/lllyasviel/stable-diffusion-webui-forge.git" /workspace/stable-diffusion-webui-forge && \
@@ -55,7 +56,7 @@ RUN cd /workspace/stable-diffusion-webui-forge && \
     PYTHONPATH="/workspace/stable-diffusion-webui-forge:/workspace/stable-diffusion-webui-forge/repositories/huggingface_guess" \
     python3 launch.py --exit --use-cpu all --skip-torch-cuda-test --skip-version-check --no-download-sd-model
 
-ENV IMAGE_VERSION=3.1.0 \
+ENV IMAGE_VERSION=3.1.1 \
     MODEL_NAME="flux1-dev-bnb-nf4-v2.safetensors"
 
 COPY start.sh rp_handler.py ./
