@@ -70,7 +70,7 @@ def generate_scene_caption(b64_image):
         image_bytes = base64.b64decode(b64_image)
         image = Image.open(io.BytesIO(image_bytes)).convert('RGB')
 
-        task_prompt = '<DETAILED_CAPTION>'
+        task_prompt = '<CAPTION>'
         device = florence_model.device
         dtype = florence_model.dtype
 
@@ -79,7 +79,7 @@ def generate_scene_caption(b64_image):
             generated_ids = florence_model.generate(
                 input_ids=inputs['input_ids'],
                 pixel_values=inputs['pixel_values'],
-                max_new_tokens=150,
+                max_new_tokens=60,
                 num_beams=3,
                 do_sample=False
             )
@@ -93,7 +93,9 @@ def generate_scene_caption(b64_image):
 
         bad_patterns = [
             r'\b3d\s*render(ing)?\b', r'\bvideo\s*game\b', r'\bcomputer\s*generated\b',
-            r'\bcgi\b', r'\bvirtual\b', r'\bavatar\b', r'\bscreenshot\b', r'\bthe image shows\b'
+            r'\bcgi\b', r'\bvirtual\b', r'\bavatar\b', r'\bscreenshot\b', r'\bthe image shows\b',
+            r'\bmannequin\b', r'\bdoll\b', r'\btoy\b', r'\blow[\s-]*poly\b',
+            r'\bblocky\b', r'\bplastic\b', r'\bflat\b', r'\bpolygon(s|al)?\b'
         ]
         for pattern in bad_patterns:
             caption = re.sub(pattern, '', caption, flags=re.IGNORECASE)
